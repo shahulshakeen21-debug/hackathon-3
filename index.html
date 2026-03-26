@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RedKnot – Emergency Blood Matching Platform</title>
+  <meta name="description"
+    content="Emergency blood matching platform connecting donors, blood banks, and recipients in real time." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#D32F2F',
+            primaryD: '#B71C1C',
+            trust: '#1E293B',
+            soft: '#F8FAFC',
+            accent: '#EF5350',
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          animation: {
+            fadeIn: 'fadeIn 0.5s ease',
+            slideDown: 'slideDown 0.3s ease',
+            pulse2: 'pulse2 2s infinite',
+          },
+          keyframes: {
+            fadeIn: { from: { opacity: 0, transform: 'translateY(-8px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
+            slideDown: { from: { opacity: 0, transform: 'translateY(-12px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
+            pulse2: { '0%,100%': { opacity: 1 }, '50%': { opacity: .6 } },
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+  <script>
+    // YOUR FIREBASE CONFIGURATION (Connected to: redknot-f130b)
+    const firebaseConfig = {
+      apiKey: "AIzaSyCVSfZsXIB-g2m2VRBHQSp94yzGziJXDcQ",
+      authDomain: "redknot-f130b.firebaseapp.com",
+      projectId: "redknot-f130b",
+      storageBucket: "redknot-f130b.firebasestorage.app",
+      messagingSenderId: "79054680929",
+      appId: "1:79054680929:web:a450fff07bda4634388b20"
+    };
+
+    // Initialize Firebase
+    if (firebaseConfig.apiKey !== "REPLACE_WITH_YOUR_API_KEY") {
+      firebase.initializeApp(firebaseConfig);
+      window.db = firebase.firestore();
+      window.auth = firebase.auth();
+      console.log("🔥 Firebase initialized successfully for RedKnot (redknot-f130b)!");
+    } else {
+      console.warn("⚠️ Firebase configuration is missing. Please add your config to index.html.");
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      background: #F8FAFC;
+    }
+
+    .dropdown-menu {
+      animation: slideDownAnim 0.25s ease;
+    }
+
+    @keyframes slideDownAnim {
+      from {
+        opacity: 0;
+        transform: translateY(-8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .quote-fade {
+      animation: fadeIn 0.6s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    .pulse-dot {
+      animation: pulseDot 1.5s infinite;
+    }
+
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1
+      }
+
+      50% {
+        transform: scale(1.4);
+        opacity: .6
+      }
+    }
+
+    .blood-cell {
+      animation: floatCell 6s ease-in-out infinite;
+    }
+
+    @keyframes floatCell {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-14px)
+      }
+    }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    .table-row:hover {
+      background: #fff1f1;
+    }
+
+    .nav-item:hover .dropdown-menu {
+      display: block;
+    }
+
+    .action-btn {
+      background: linear-gradient(135deg, #D32F2F, #EF5350);
+    }
+
+    .action-btn:hover {
+      background: linear-gradient(135deg, #B71C1C, #D32F2F);
+    }
+
+    .search-btn {
+      background: linear-gradient(135deg, #D32F2F, #EF5350);
+    }
+
+    .search-btn:hover {
+      background: linear-gradient(135deg, #B71C1C, #D32F2F);
+      transform: scale(1.02);
+    }
+
+    /* ─── CHATBOT STYLES ─── */
+    .chat-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 60px;
+      height: 60px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, #D32F2F, #EF5350);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 8px 16px rgba(211, 47, 47, 0.3);
+      cursor: pointer;
+      z-index: 1000;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .chat-btn:hover {
+      transform: scale(1.1) rotate(5deg);
+      box-shadow: 0 12px 24px rgba(211, 47, 47, 0.4);
+    }
+
+    .chat-window {
+      position: fixed;
+      bottom: 100px;
+      right: 24px;
+      width: 380px;
+      max-width: calc(100vw - 48px);
+      height: 520px;
+      max-height: calc(100vh - 120px);
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: chatOpen 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transform-origin: bottom right;
+    }
+
+    @keyframes chatOpen {
+      from {
+        opacity: 0;
+        transform: scale(0.8) translateY(40px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #D32F2F, #EF5350);
+      padding: 20px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      animation: messageIn 0.3s ease;
+    }
+
+    @keyframes messageIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message-bot {
+      background: white;
+      color: #1E293B;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .message-user {
+      background: #D32F2F;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 12px rgba(211, 47, 47, 0.15);
+    }
+
+    .chat-input-area {
+      padding: 16px;
+      background: white;
+      border-top: 1px border #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-input {
+      flex: 1;
+      border: 2px border #f1f5f9;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .chat-input:focus {
+      border-color: #D32F2F;
+      background: white;
+    }
+
+    .mic-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #64748b;
+      transition: all 0.2s;
+    }
+
+    .mic-btn.active {
+      background: #fee2e2;
+      color: #ef4444;
+      animation: micPulse 1s infinite;
+    }
+
+    @keyframes micPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      width: fit-content;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 50%;
+      animation: typingBounce 1.4s infinite ease-in-out both;
+    }
+
+    .typing-dot:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+
+    @keyframes typingBounce {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(0);
+      }
+
+      40% {
+        transform: scale(1);
+      }
+    }
+
+    .quick-sug {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .sug-btn {
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .sug-btn:hover {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #D32F2F;
+    }
+
+    .wave-visualizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 20px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      background: #D32F2F;
+      border-radius: 1px;
+      animation: wave 1s infinite ease-in-out;
+    }
+
+    @keyframes wave {
+
+      0%,
+      100% {
+        height: 4px;
+      }
+
+      50% {
+        height: 16px;
+      }
+    }
+
+
+    .glass {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #D32F2F;
+      border-radius: 3px;
+    }
+
+    .hero-gradient {
+      background: linear-gradient(135deg, #1E293B 0%, #2d3e50 50%, #1E293B 100%);
+    }
+
+    .stat-card {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(211, 47, 47, 0.15);
+    }
+
+    .lang-btn {
+      transition: all 0.2s;
+    }
+
+    .lang-btn.active {
+      background: #D32F2F;
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    /* ─── TRANSLATIONS ─── */
+    const T = {
+      en: {
+        brand: "RedKnot",
+        tagline: "Emergency Blood Matching",
+        about: "About",
+        aboutMission: "Our Mission",
+        aboutHow: "How It Works",
+        aboutTeam: "Our Team",
+        registration: "Registration",
+        donorReg: "Donor Registration",
+        bankReg: "Blood Bank Registration",
+        camps: "Blood Camps",
+        viewCamps: "Ongoing Camps",
+        registerCamp: "Register New Camp",
+        availability: "Blood Availability",
+        searchTitle: "Nearest Blood Center (BB) / Blood Storage Unit (BSU)",
+        serviceType: "Select Service Type",
+        selectState: "Select State",
+        selectDistrict: "Select District",
+        search: "Search",
+        reset: "Reset",
+        searchResult: "Search Results",
+        sno: "S.No",
+        bloodCenter: "Blood Center",
+        category: "Category",
+        distance: "Distance",
+        phone: "Phone",
+        email: "Email",
+        action: "Action",
+        request: "Request Blood",
+        noData: "No data. Please select filters and search.",
+        govt: "Government",
+        private: "Private",
+        aiMatch: "Match Score",
+        statsUnits: "Units Available",
+        statsDonors: "Active Donors",
+        statsCamps: "Camps Today",
+        statsSaved: "Lives Saved",
+        emergency: "Emergency SOS",
+        liveStock: "Blood Stock",
+        footer: "© 2026 RedKnot. Saving lives through intelligent blood matching.",
+        aboutDesc: "RedKnot uses advanced matching technology to connect blood donors with recipients in real-time, reducing critical wait times across hospitals and blood banks.",
+        langToggle: "Language",
+        missionText: "To eliminate preventable deaths by building the world's fastest and most accurate emergency blood matching network.",
+        howText: "Our matching engine analyzes blood type compatibility, proximity, urgency, and donor history to instantly connect patients with the right donor or blood bank.",
+        botTitle: "RedKnot Assistant",
+        botSub: "Here to help you",
+        botPlaceholder: "Ask anything about blood donation...",
+        botWelcome: "Hello! How can I help you today?",
+        botSug1: "Find blood availability",
+        botSug2: "Register as donor",
+        botSug3: "Nearby blood camps",
+        botSug4: "Emergency help",
+        botError: "I'm here to help. Could you rephrase your question?",
+        voiceError: "Sorry, I couldn't understand. Please try again."
+      },
+      ta: {
+        brand: "RedKnot",
+        tagline: "அவசர இரத்த பொருத்தம்",
+        about: "பற்றி",
+        aboutMission: "எங்கள் நோக்கம்",
+        aboutHow: "எப்படி செயல்படுகிறது",
+        aboutTeam: "எங்கள் குழு",
+        registration: "பதிவு",
+        donorReg: "நன்கொடையாளர் பதிவு",
+        bankReg: "இரத்த வங்கி பதிவு",
+        camps: "இரத்த முகாம்கள்",
+        viewCamps: "நடைபெறும் முகாம்கள்",
+        registerCamp: "புதிய முகாம் பதிவு",
+        availability: "இரத்த கிடைக்கும் தன்மை",
+        searchTitle: "அருகில் உள்ள இரத்த மையம் (BB) / இரத்த சேமிப்பு அலகு (BSU)",
+        serviceType: "சேவை வகையை தேர்ந்தெடுக்கவும்",
+        selectState: "மாநிலத்தை தேர்ந்தெடுக்கவும்",
+        selectDistrict: "மாவட்டத்தை தேர்ந்தெடுக்கவும்",
+        search: "தேடு",
+        reset: "மீட்டமை",
+        searchResult: "தேதல் முடிவுகள்",
+        sno: "வ.எண்",
+        bloodCenter: "இரத்த மையம்",
+        category: "வகை",
+        distance: "தூரம்",
+        phone: "தொலைபேசி",
+        email: "மின்னஞ்சல்",
+        action: "செயல்",
+        request: "இரத்தம் கோரு",
+        noData: "தரவு இல்லை. வடிப்பான்களை தேர்ந்தெடுத்து தேடவும்.",
+        govt: "அரசு",
+        private: "தனியார்",
+        aiMatch: "பொருத்த மதிப்பெண்",
+        statsUnits: "கிடைக்கும் அலகுகள்",
+        statsDonors: "செயலில் உள்ள நன்கொடையாளர்கள்",
+        statsCamps: "இன்றைய முகாம்கள்",
+        statsSaved: "காப்பாற்றப்பட்ட உயிர்கள்",
+        emergency: "அவசர SOS",
+        liveStock: "இரத்த இருப்பு",
+        footer: "© 2026 RedKnot. புத்திசாலித்தனமான இரத்த பொருத்தம் மூலம் உயிர்களை காப்பாற்றுகிறோம்.",
+        aboutDesc: "RedKnot மேம்பட்ட தொழில்நுட்பத்தை பயன்படுத்தி நேரடியாக இரத்த நன்கொடையாளர்களை பெறுநர்களுடன் பொருத்துகிறது.",
+        langToggle: "மொழி",
+        missionText: "உலகின் வேகமான மற்றும் துல்லியமான அவசர இரத்த பொருத்தல் நெட்வொர்க்கை உருவாக்கி தடுக்கக்கூடிய மரணங்களை நீக்குவதற்கு.",
+        howText: "எங்கள் அமைப்பு இரத்த வகை இணக்கம், அருகாமை, அவசரம் மற்றும் நன்கொடையாளர் வரலாற்றை பகுப்பாய்வு செய்து உடனடியாக நோயாளிகளை சரியான நன்கொடையாளருடன் இணைக்கிறது.",
+        botTitle: "ரெட்க்நாட் உதவியாளர்",
+        botSub: "உங்களுக்கு உதவ இங்கே",
+        botPlaceholder: "இரத்த தானம் பற்றி எது வேண்டுமானாலும் கேளுங்கள்...",
+        botWelcome: "வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவ முடியும்?",
+        botSug1: "இரத்த இருப்பைக் கண்டறியவும்",
+        botSug2: "நன்கொடையாளராக பதிவு செய்யுங்கள்",
+        botSug3: "அருகிலுள்ள இரத்த முகாம்கள்",
+        botSug4: "அவசர உதவி",
+        botError: "நான் உதவ இங்கே இருக்கிறேன். உங்கள் கேள்வியை மீண்டும் சொல்ல முடியுமா?",
+        voiceError: "மன்னிக்கவும், என்னால் புரிந்து கொள்ள முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+      }
+    };
+
+    const quotes = [
+      "Not all heroes wear capes. Some just roll up their sleeves. 💪",
+      "Match your vibe, save a life. AI is finding your blood twin. 🧬",
+      "Don't ghost a life in need. Give blood. Be a lifesaver. ✨",
+      "Your blood is the ultimate 'Send Help' response. 🚨",
+      "Be the main character in someone's survival story. ❤️‍🔥",
+    ];
+    const quoteTa = [
+      "எல்லா சூப்பர் ஹீரோக்களும் பறப்பதில்லை, சிலர் ரத்த தானம் செய்கிறார்கள். 💪",
+      "AI உதவியுடன் உங்கள் ரத்த இணையைப் கண்டுபிடித்து ஓர் உயிரைக் காப்பாற்றுங்கள். 🧬",
+      "உதவி தவிப்பவர்களைப் புறக்கணிக்காதீர்கள். ரத்தம் கொடுத்து உயிர் காப்போம். ✨",
+      "உங்கள் ரத்தமே அவசர காலங்களில் மிகச் சிறந்த உதவி அழைப்பாகும். 🚨",
+      "ஒருவரின் உயிர் பிழைக்கும் கதையில் நீங்களே உண்மையான ஹீரோவாக மாறுங்கள். ❤️‍🔥",
+    ];
+
+    const STATES = [
+      "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+      "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa",
+      "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka",
+      "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+      "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+      "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"
+    ];
+
+    const DISTRICTS = {
+      "Andaman and Nicobar Islands": ["Nicobar", "North and Middle Andaman", "South Andaman"],
+      "Andhra Pradesh": ["Anantapur", "Chittoor", "East Godavari", "Guntur", "Krishna", "Kurnool", "Prakasam", "Srikakulam", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"],
+      "Arunachal Pradesh": ["Tawang", "West Kameng", "East Kameng", "Papum Pare", "Kurung Kumey", "Kra Daadi", "Lower Subansiri", "Upper Subansiri", "West Siang", "East Siang", "Siang", "Upper Siang", "Lower Dibang Valley", "Dibang Valley", "Anjaw", "Lohit", "Namsai", "Changlang", "Tirap", "Longding"],
+      "Assam": ["Baksa", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", "Darrang", "Dhemaji", "Dhubri", "Dibrugarh", "Goalpara", "Golaghat", "Hailakandi", "Hojai", "Jorhat", "Kamrup Metropolitan", "Kamrup", "Karbi Anglong", "Karimganj", "Kokrajhar", "Lakhimpur", "Majuli", "Morigaon", "Nagaon", "Nalbari", "Dima Hasao", "Sivasagar", "Sonitpur", "South Salmara-Mankachar", "Tinsukia", "Udalguri", "West Karbi Anglong"],
+      "Bihar": ["Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga", "East Champaran", "Gaya", "Gopalganj", "Jamui", "Jehanabad", "Kaimur", "Katihar", "Khagaria", "Kishanganj", "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada", "Patna", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran", "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali", "West Champaran"],
+      "Chandigarh": ["Chandigarh"],
+      "Chhattisgarh": ["Balod", "Baloda Bazar", "Balrampur", "Bastar", "Bemetara", "Bijapur", "Bilaspur", "Dantewada", "Dhamtari", "Durg", "Gariaband", "Janjgir-Champa", "Jashpur", "Kabirdham", "Kanker", "Kondagaon", "Korba", "Koriya", "Mahasamund", "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sukma", "Surajpur", "Surguja"],
+      "Dadra and Nagar Haveli and Daman and Diu": ["Dadra and Nagar Haveli", "Daman", "Diu"],
+      "Delhi": ["Central Delhi", "East Delhi", "New Delhi", "North Delhi", "North East Delhi", "North West Delhi", "Shahdara", "South Delhi", "South East Delhi", "South West Delhi", "West Delhi"],
+      "Goa": ["North Goa", "South Goa"],
+      "Gujarat": ["Ahmedabad", "Amreli", "Anand", "Aravalli", "Banaskantha", "Bharuch", "Bhavnagar", "Botad", "Chhota Udaipur", "Dahod", "Dang", "Devbhoomi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar", "Junagadh", "Kutch", "Kheda", "Mahisagar", "Mehsana", "Morbi", "Narmada", "Navsari", "Panchmahal", "Patan", "Porbandar", "Rajkot", "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad"],
+      "Haryana": ["Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula", "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"],
+      "Himachal Pradesh": ["Bilaspur", "Chamba", "Hamirpur", "Kangra", "Kinnaur", "Kullu", "Lahaul and Spiti", "Mandi", "Shimla", "Sirmaur", "Solan", "Una"],
+      "Jammu and Kashmir": ["Anantnag", "Bandipora", "Baramulla", "Budgam", "Doda", "Ganderbal", "Jammu", "Kathua", "Kishtwar", "Kulgam", "Kupwara", "Poonch", "Pulwama", "Rajouri", "Ramban", "Reasi", "Samba", "Shopian", "Srinagar", "Udhampur"],
+      "Jharkhand": ["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "East Singhbhum", "Garhwa", "Giridih", "Godda", "Gumla", "Hazaribagh", "Jamtara", "Khunti", "Koderma", "Latehar", "Lohardaga", "Pakur", "Palamu", "Ramgarh", "Ranchi", "Sahibganj", "Seraikela Kharsawan", "Simdega", "West Singhbhum"],
+      "Karnataka": ["Bagalkot", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban", "Bidar", "Chamarajanagar", "Chikkaballapur", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayapura", "Yadgir"],
+      "Kerala": ["Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode", "Malappuram", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur", "Wayanad"],
+      "Ladakh": ["Kargil", "Leh"],
+      "Lakshadweep": ["Lakshadweep"],
+      "Madhya Pradesh": ["Agar Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal", "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna", "Gwalior", "Harda", "Hoshangabad", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa", "Khargone", "Mandla", "Mandsaur", "Morena", "Narsinghpur", "Neemuch", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa", "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi", "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha"],
+      "Maharashtra": ["Ahmednagar", "Akola", "Amravati", "Aurangabad", "Beed", "Bhandara", "Buldhana", "Chandrapur", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik", "Osmanabad", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"],
+      "Manipur": ["Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Jiribam", "Kakching", "Kamjong", "Kangpokpi", "Noney", "Pherzawl", "Senapati", "Tamenglong", "Tengnoupal", "Thoubal", "Ukhrul"],
+      "Meghalaya": ["East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", "South West Khasi Hills", "West Garo Hills", "West Jaintia Hills", "West Khasi Hills"],
+      "Mizoram": ["Aizawl", "Champhai", "Kolasib", "Lawngtlai", "Lunglei", "Mamit", "Saiha", "Serchhip"],
+      "Nagaland": ["Dimapur", "Kiphire", "Kohima", "Longleng", "Mokokchung", "Mon", "Peren", "Phek", "Tuensang", "Wokha", "Zunheboto"],
+      "Odisha": ["Angul", "Balangir", "Balasore", "Bargarh", "Bhadrak", "Boudh", "Cuttack", "Deogarh", "Dhenkanal", "Gajapati", "Ganjam", "Jagatsinghapur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamal", "Kendrapara", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbhanj", "Nabarangpur", "Nayagarh", "Nuapada", "Puri", "Rayagada", "Sambalpur", "Subarnapur", "Sundargarh"],
+      "Puducherry": ["Karaikal", "Mahe", "Puducherry", "Yanam"],
+      "Punjab": ["Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Ferozepur", "Gurdaspur", "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Mansa", "Moga", "Muktsar", "Nawanshahr", "Pathankot", "Patiala", "Rupnagar", "Sahibzada Ajit Singh Nagar", "Sangrur", "Tarn Taran"],
+      "Rajasthan": ["Ajmer", "Alwar", "Banswara", "Baran", "Barmer", "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Dholpur", "Dungarpur", "Hanumangarh", "Jaipur", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Karauli", "Kota", "Nagaur", "Pali", "Pratapgarh", "Rajsamand", "Sawai Madhopur", "Sikar", "Sirohi", "Sri Ganganagar", "Tonk", "Udaipur"],
+      "Sikkim": ["East Sikkim", "North Sikkim", "South Sikkim", "West Sikkim"],
+      "Tamil Nadu": ["Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kanchipuram", "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur", "Vellore", "Viluppuram", "Virudhunagar"],
+      "Telangana": ["Adilabad", "Bhadradri Kothagudem", "Hyderabad", "Jagtial", "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam", "Komaram Bheem Asifabad", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal", "Nagarkurnool", "Nalgonda", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Ranga Reddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal Rural", "Warangal Urban", "Yadadri Bhuvanagiri"],
+      "Tripura": ["Dhalai", "Gomati", "Khowai", "North Tripura", "Sepahijala", "South Tripura", "Unakoti", "West Tripura"],
+      "Uttar Pradesh": ["Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow", "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "Prayagraj", "Raebareli", "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"],
+      "Uttarakhand": ["Almora", "Bageshwar", "Chamoli", "Champawat", "Dehradun", "Haridwar", "Nainital", "Pauri Garhwal", "Pithoragarh", "Rudraprayag", "Tehri Garhwal", "Udham Singh Nagar", "Uttarkashi"],
+      "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
+    };
+
+    /* ─── CHATBOT COMPONENT ─── */
+    const Chatbot = ({ t, lang, onQuickAction }) => {
+      const [isOpen, setIsOpen] = useState(false);
+      const [messages, setMessages] = useState([{ type: 'bot', text: t.botWelcome }]);
+      const [input, setInput] = useState("");
+      const [isTyping, setIsTyping] = useState(false);
+      const [isListening, setIsListening] = useState(false);
+      const messagesEndRef = useRef(null);
+
+      const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      };
+
+      useEffect(() => {
+        if (isOpen) scrollToBottom();
+      }, [messages, isTyping, isOpen]);
+
+      const speak = (text) => {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang === 'en' ? 'en-US' : 'ta-IN';
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+      };
+
+      const startListening = () => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          alert("Voice recognition not supported in this browser.");
+          return;
+        }
+        const recognition = new SpeechRecognition();
+        recognition.lang = lang === 'en' ? 'en-US' : 'ta-IN';
+        recognition.onstart = () => setIsListening(true);
+        recognition.onend = () => setIsListening(false);
+        recognition.onerror = () => setIsListening(false);
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          handleSend(transcript);
+        };
+        recognition.start();
+      };
+
+      const handleSend = (text = input) => {
+        if (!text.trim()) return;
+
+        const newMessages = [...messages, { type: 'user', text }];
+        setMessages(newMessages);
+        setInput("");
+        setIsTyping(true);
+
+        setTimeout(() => {
+          let botResponse = t.botError;
+          const lowerText = text.toLowerCase();
+
+          if (lowerText.includes("symtom") || lowerText.includes("symptom") || lowerText.includes("side effect") || lowerText.includes("அறிகுறிகள்")) {
+            botResponse = lang === 'en'
+              ? "Post-donation, you might experience mild dizziness or fatigue. It's best to rest for 15 mins, drink extra fluids, and avoid heavy lifting for 24 hours. If symptoms persist, consult a doctor. 🩺"
+              : "இரத்த தானத்திற்கு பிறகு லேசான தலைச்சுற்றல் அல்லது சோர்வு ஏற்படலாம். 15 நிமிடம் ஓய்வெடுக்கவும், அதிக நீர் அருந்தவும், 24 மணிநேரம் பளு தூக்குவதை தவிர்க்கவும். 🩺";
+          } else if (lowerText.includes("benefit") || lowerText.includes("good for") || lowerText.includes("பயன்கள்") || lowerText.includes("நன்மைகள்")) {
+            botResponse = lang === 'en'
+              ? "Donating blood stimulates new cell production, improves heart health, and lowers the risk of cancer. Most importantly, one unit can save up to 3 lives! ❤️"
+              : "இரத்த தானம் புதிய செல்கள் உற்பத்தியைத் தூண்டுகிறது, இதய ஆரோக்கியத்தை மேம்படுத்துகிறது மற்றும் புற்றுநோய் அபாயத்தைக் குறைக்கிறது. ஒரு யூனிட் 3 உயிர்களைக் காக்கும்! ❤️";
+          } else if (lowerText.includes("eligible") || lowerText.includes("can i") || lowerText.includes("தகுதி")) {
+            botResponse = lang === 'en'
+              ? "Generally, if you are between 18-65 years old, weigh at least 50kg, and are in good health, you can donate. Do you have any specific health conditions? 📋"
+              : "பொதுவாக, 18-65 வயதுக்குள் இருந்து, 50 கிலோ எடையுடன், ஆரோக்கியமாக இருந்தால் தானம் செய்யலாம். உங்களுக்கு ஏதேனும் உடல்நலக் குறைபாடு உள்ளதா? 📋";
+          } else if (lowerText.includes("how often") || lowerText.includes("gap") || lowerText.includes("இடைவெளி")) {
+            botResponse = lang === 'en'
+              ? "You can safely donate whole blood every 3 months (90 days). This allows your body to fully replenish its iron levels. 🗓️"
+              : "ஒவ்வொரு 3 மாதங்களுக்கும் (90 நாட்கள்) ஒருமுறை நீங்கள் பாதுகாப்பாக இரத்தம் வழங்கலாம். இது உங்கள் உடலில் இரும்புச்சத்தை அதிகரிக்க உதவும். 🗓️";
+          } else if (lowerText.includes("search") || (lowerText.includes("blood") && (lowerText.includes("find") || lowerText.includes("availability") || lowerText.includes("need")))) {
+            botResponse = lang === 'en' ? "I'll open the Blood Availability search for you right now." : "இரத்த இருப்பை தேடும் பகுதியை இப்போது உங்களுக்காக திறக்கிறேன்.";
+            setTimeout(() => onQuickAction("availability"), 1500);
+          } else if (lowerText.includes("register") || lowerText.includes("donor") || lowerText.includes("பதிவு") || lowerText.includes("நன்கொடையாளர்")) {
+            botResponse = lang === 'en' ? "Registration is easy! Would you like to register as a donor?" : "பதிவு செய்வது எளிது! நீங்கள் ஒரு நன்கொடையாளராக பதிவு செய்ய விரும்புகிறீர்களா?";
+            setTimeout(() => onQuickAction("donor"), 1500);
+          } else if (lowerText.includes("camp") || lowerText.includes("முகாம்")) {
+            botResponse = lang === 'en' ? "Opening the list of ongoing blood camps for you." : "தற்போது நடைபெறும் இரத்த முகாம்களின் பட்டியலை உங்களுக்காக திறக்கிறேன்.";
+            setTimeout(() => onQuickAction("camps"), 1500);
+          } else if (lowerText.includes("emergency") || lowerText.includes("sos") || lowerText.includes("அவசரம்")) {
+            botResponse = lang === 'en' ? "DANGER! I am opening the Emergency SOS dashboard immediately." : "ஆபத்து! நான் உடனடியாக அவசர SOS டாஷ்போர்டை திறக்கிறேன்.";
+            setTimeout(() => onQuickAction("sos"), 1500);
+          } else if (lowerText.includes("hello") || lowerText.includes("hi") || lowerText.includes("வணக்கம்") || lowerText.includes("hey")) {
+            botResponse = t.botWelcome;
+          }
+
+          setMessages(prev => [...prev, { type: 'bot', text: botResponse }]);
+          setIsTyping(false);
+          speak(botResponse);
+        }, 1200);
+      };
+
+      return (
+        <div className="chatbot-root">
+          <div className={`chat-btn ${isOpen ? 'rotate-90' : ''}`} onClick={() => setIsOpen(!isOpen)}>
+            <i className={`fa ${isOpen ? 'fa-times' : 'fa-comment-dots shadow-lg'}`}></i>
+          </div>
+
+          {isOpen && (
+            <div className="chat-window shadow-2xl scale-in-center">
+              <div className="chat-header">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm border border-white/10">
+                    <i className="fa fa-robot text-lg"></i>
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sm tracking-tight">{t.botTitle}</h4>
+                    <p className="text-[10px] opacity-90 mt-0.5 font-medium">{t.botSub}</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors">
+                  <i className="fa fa-xmark"></i>
+                </button>
+              </div>
+
+              <div className="chat-messages custom-scrollbar">
+                {messages.map((m, i) => (
+                  <div key={i} className={`message ${m.type === 'bot' ? 'message-bot' : 'message-user'}`}>
+                    {m.text}
+                  </div>
+                ))}
+                {isTyping && (
+                  <div className="typing-indicator ml-1">
+                    <div className="typing-dot"></div>
+                    <div className="typing-dot"></div>
+                    <div className="typing-dot"></div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              <div className="p-4 bg-white border-t border-gray-100">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Quick Actions</p>
+                <div className="quick-sug">
+                  <button onClick={() => handleSend(t.botSug1)} className="sug-btn hover:shadow-sm">{t.botSug1}</button>
+                  <button onClick={() => handleSend(t.botSug2)} className="sug-btn hover:shadow-sm">{t.botSug2}</button>
+                  <button onClick={() => handleSend(t.botSug3)} className="sug-btn hover:shadow-sm">{t.botSug3}</button>
+                  <button onClick={() => handleSend(t.botSug4)} className="sug-btn border-red-100 text-red-600 hover:bg-red-50">{t.botSug4}</button>
+                </div>
+              </div>
+
+              <div className="chat-input-area border-t border-gray-50">
+                <div className="flex-1 relative">
+                  <input
+                    type="text"
+                    className="chat-input w-full pr-10"
+                    placeholder={t.botPlaceholder}
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onKeyPress={e => e.key === 'Enter' && handleSend()}
+                  />
+                  <div onClick={startListening} className={`mic-btn absolute right-1 top-0 ${isListening ? 'active' : ''}`}>
+                    <i className={`fa ${isListening ? 'fa-microphone-lines' : 'fa-microphone'}`}></i>
+                  </div>
+                </div>
+                <button onClick={() => handleSend()} className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primaryD transition-all shadow-md active:scale-95">
+                  <i className="fa fa-paper-plane text-xs"></i>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const SERVICES = ["Blood Center Directory", "Blood Storage Unit", "Component Blood Bank", "Mobile Blood Unit"];
+
+    const MOCK_RESULTS = [
+      { id: 1, name: "Chennai Govt Blood Bank", cat: "govt", dist: "1.2 km", match: 98, phone: "044-28193000", email: "cgbb@tn.gov.in" },
+      { id: 2, name: "Apollo Hospitals Blood Bank", cat: "private", dist: "2.7 km", match: 94, phone: "044-28296000", email: "blood@apollo.com" },
+      { id: 3, name: "Red Cross Blood Centre", cat: "govt", dist: "3.1 km", match: 91, phone: "044-25361101", email: "redcross@tn.gov.in" },
+      { id: 4, name: "Sri Ramachandra Blood Bank", cat: "private", dist: "4.4 km", match: 87, phone: "044-45928500", email: "blood@src.edu" },
+      { id: 5, name: "VIHS Government Hospital", cat: "govt", dist: "5.8 km", match: 82, phone: "044-24521200", email: "vihs@tn.gov.in" },
+    ];
+
+
+
+    /* ─── COMPONENTS ─── */
+    function Dropdown({ label, items, onSelect, lang }) {
+      const [open, setOpen] = useState(false);
+      const ref = useRef();
+      useEffect(() => {
+        const h = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+        document.addEventListener("mousedown", h);
+        return () => document.removeEventListener("mousedown", h);
+      }, []);
+      return (
+        <div className="relative nav-item" ref={ref}>
+          <button onClick={() => setOpen(o => !o)}
+            className={`px-5 py-2.5 text-sm font-bold text-white hover:bg-primaryD hover:shadow-inner hover:scale-105 rounded-xl transition-all flex items-center gap-2 ${open ? "bg-primaryD shadow-inner scale-105" : ""}`}>
+            {label}
+            <i className={`fa fa-chevron-down text-xs transition-transform duration-200 ${open ? "rotate-180" : ""}`}></i>
+          </button>
+          {open && (
+            <div className="dropdown-menu absolute top-full left-0 mt-1 w-56 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
+              {items.map((item, i) => (
+                <button key={i} onClick={() => { onSelect && onSelect(item); setOpen(false); }}
+                  className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-red-50 hover:text-primary transition-colors duration-150 flex items-center gap-2">
+                  <i className="fa fa-circle text-xs text-primary opacity-60"></i>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function StatCard({ icon, value, label, color }) {
+      return (
+        <div className="stat-card bg-white rounded-2xl p-5 flex items-center gap-4 shadow-sm border border-gray-100">
+          <div className="w-14 h-14 rounded-xl flex items-center justify-center" style={{ background: `${color}18` }}>
+            <i className={`${icon} text-2xl`} style={{ color }}></i>
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-trust">{value}</p>
+            <p className="text-xs text-gray-500 font-medium mt-0.5">{label}</p>
+          </div>
+        </div>
+      );
+    }
+
+    function BloodStockBar({ type, units, color }) {
+      const max = 200;
+      const pct = Math.min((units / max) * 100, 100);
+      return (
+        <div className="flex items-center gap-3">
+          <span className="w-8 text-sm font-bold text-trust text-right">{type}</span>
+          <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
+            <div className="h-full rounded-full transition-all duration-700 flex items-center justify-end pr-2"
+              style={{ width: `${pct}%`, background: color }}>
+              <span className="text-white text-xs font-semibold">{units}</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Modal({ show, onClose, title, children, wide }) {
+      if (!show) return null;
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4">
+          <div className={`bg-white rounded-2xl shadow-2xl ${wide ? 'max-w-4xl' : 'max-w-md'} w-full p-6 animate-[fadeIn_0.3s_ease] overflow-y-auto max-h-[90vh]`}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-trust">{title}</h3>
+              <button onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-red-100 transition-colors">
+                <i className="fa fa-times text-gray-600 text-sm"></i>
+              </button>
+            </div>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── APP ─── */
+    function App() {
+      const [lang, setLang] = useState("en");
+      const t = T[lang];
+      const [user, setUser] = useState(null);
+      const [authLoading, setAuthLoading] = useState(true);
+      const [quoteIdx, setQuoteIdx] = useState(0);
+      const [quoteKey, setQuoteKey] = useState(0);
+      const [service, setService] = useState("");
+      const [state, setState] = useState("");
+      const [district, setDistrict] = useState("");
+      const [results, setResults] = useState([]);
+      const [searched, setSearched] = useState(false);
+      const [loading, setLoading] = useState(false);
+      const [modal, setModal] = useState(null);
+      const [activeNav, setActiveNav] = useState(null);
+      const [aboutModal, setAboutModal] = useState(null);
+      const [sos, setSos] = useState(false);
+      const [sosStage, setSosStage] = useState(0);
+      const [sosType, setSosType] = useState("");
+      const [sosLogs, setSosLogs] = useState([]);
+      const [sosForm, setSosForm] = useState({ group: "A+", units: 1, location: "" });
+      const [sosDonors, setSosDonors] = useState([]);
+      const [sosTimer, setSosTimer] = useState(300);
+      const [formError, setFormError] = useState(false);
+      const [isRegistered, setIsRegistered] = useState(false);
+      const [selectedDonor, setSelectedDonor] = useState(null);
+      const [bloodStock, setBloodStock] = useState([
+        { type: "A+", units: 142, color: "#22c55e" }, { type: "A-", units: 38, color: "#f59e0b" },
+        { type: "B+", units: 97, color: "#22c55e" }, { type: "B-", units: 21, color: "#ef4444" },
+        { type: "AB+", units: 64, color: "#22c55e" }, { type: "AB-", units: 14, color: "#ef4444" },
+        { type: "O+", units: 189, color: "#22c55e" }, { type: "O-", units: 43, color: "#f59e0b" }
+      ]);
+
+      const [camps, setCamps] = useState([
+        { name: "RK Nagar Blood Camp", date: "Mar 28", time: "10:00 AM - 02:00 PM", slots: 40, left: 12, location: "RK Nagar Govt Hospital, Chennai" },
+        { name: "SSS blood camp", date: "Mar 30", time: "09:00 AM - 04:00 PM", slots: 100, left: 37, location: "Hindusthan college of engg and tech" },
+        { name: "Kalaingar blood camp", date: "Apr 2", time: "11:00 AM - 05:00 PM", slots: 60, left: 28, location: "Sri ramakrishna matric higher secondary school" }
+      ]);
+      const [otpSent, setOtpSent] = useState(false);
+      const [otpVerified, setOtpVerified] = useState(false);
+      const [otpVal, setOtpVal] = useState("");
+
+      const [availForm, setAvailForm] = useState({ group: "O+", location: "", distance: "Nearby", sort: "Most units available" });
+      const [availList, setAvailList] = useState(null);
+      const [availLoading, setAvailLoading] = useState(false);
+
+      const handleBotAction = (type) => {
+        if (type === "availability") setModal({ type: "availability" });
+        if (type === "donor") setModal({ type: "reg", sub: "donor" });
+        if (type === "camps") setModal({ type: "camp", sub: "view" });
+        if (type === "sos") setSos(true);
+      };
+
+      const handleAvailSearch = () => {
+        if (!availForm.location.trim()) {
+          alert("❌ Please enter the nearest city to search for blood availability");
+          return;
+        }
+        setAvailLoading(true);
+        setTimeout(() => {
+          setAvailLoading(false);
+          if (availForm.location.toLowerCase().includes("nowhere")) {
+            setAvailList([]);
+            return;
+          }
+          const baseUnits = bloodStock.find(b => b.type === availForm.group)?.units || 24;
+
+          const centerPool = [
+            "Apollo Life-Connect BB", "Fortis Memorial Blood Centre", "Rainbow Children's Blood Hub",
+            "MGM Health-Nexus BSU", "Global Speciality Blood Bank", "Medway Foundation Center",
+            "Billroth Emergency Blood Unit", "SRM Medical Core BB", "SIMS Vital Link BB",
+            "Ramachandra Life-Storage", "MIOT Integrated Blood Lab", "Kanchi Kamakoti Child BB",
+            "St. Josephs Voluntary BB", "Christian Medical Blood Storage", "Vijaya Life-Line BB",
+            "Kauvery Advanced Blood Unit", "Prashanth Emergency BB", "Mehta Multispeciality BB"
+          ];
+
+          const locPool = [
+            "Anna Nagar", "T. Nagar", "Velachery", "Adyar", "Egmore", "Mylapore", "Guindy",
+            "Besant Nagar", "Chromepet", "Porur", "Kilpauk", "Tambaram", "Saidapet", "Royapettah",
+            "Nungambakkam", "Ambattur", "Perambur", "Kodambakkam"
+          ];
+
+          const shuffledCenters = [...centerPool].sort(() => 0.5 - Math.random());
+          const shuffledLocs = [...locPool].sort(() => 0.5 - Math.random());
+
+          const list = Array.from({ length: 6 }).map((_, i) => ({
+            id: `B${i + 1}`,
+            name: shuffledCenters[i],
+            dist: parseFloat((Math.random() * 8 + 0.5).toFixed(1)),
+            loc: shuffledLocs[i],
+            units: Math.floor(Math.random() * 45) + 5,
+            type: Math.random() > 0.4 ? "Hospital-Linked" : "Voluntary BB",
+            urgency: Math.random() < 0.2
+          }));
+
+          if (availForm.sort === "Nearest first") {
+            list.sort((a, b) => a.dist - b.dist);
+          } else {
+            list.sort((a, b) => b.units - a.units);
+          }
+
+          setAvailList(list);
+        }, 800);
+      };
+
+      const handleCloseModal = () => {
+        setModal(null);
+        setOtpSent(false);
+        setOtpVerified(false);
+        setOtpVal("");
+        setFormError(false);
+        setAvailList(null);
+        setAvailForm({ group: "O+", location: "", distance: "Nearby" });
+      };
+
+      const handleCloseSos = () => {
+        setSos(false);
+        setSosStage(0);
+        setSosType("");
+        setSosLogs([]);
+        setSosDonors([]);
+        setSosTimer(300);
+      };
+
+      // --- FIREBASE AUTH HANDLERS ---
+      useEffect(() => {
+        if (window.auth) {
+          const unsubscribe = auth.onAuthStateChanged(u => {
+            setUser(u);
+            setAuthLoading(false);
+          });
+          return unsubscribe;
+        }
+        setAuthLoading(false);
+      }, []);
+
+      const handleAuth = (mode, email, pass) => {
+        if (!window.auth) return alert("Firebase not configured");
+        setLoading(true);
+        const action = mode === 'signup'
+          ? auth.createUserWithEmailAndPassword(email, pass)
+          : auth.signInWithEmailAndPassword(email, pass);
+
+        action.then(() => {
+          setLoading(false);
+          setModal(null);
+        }).catch(err => {
+          setLoading(false);
+          alert(err.message);
+        });
+      };
+
+      const handleLogout = () => {
+        auth.signOut();
+      };
+      // -----------------------------
+
+      const triggerSos = () => {
+        if (!sosForm.location.trim()) { alert("Please confirm location"); return; }
+        setSosType(sosForm.group);
+        setSosStage(1);
+        setSosTimer(300);
+
+        setSosDonors([
+          { id: "D-892", name: "Rahul S.", type: sosForm.group, dist: "1.2 km", status: "Waiting for response..." },
+          { id: "D-415", name: "Priya M.", type: sosForm.group, dist: "2.5 km", status: "Waiting for response..." },
+          { id: "D-733", name: "Karthik R.", type: sosForm.group, dist: "3.8 km", status: "Waiting for response..." },
+          { id: "D-210", name: "Anita V.", type: sosForm.group, dist: "4.1 km", status: "Waiting for response..." }
+        ]);
+
+        setSosLogs([{ time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: `🚨 Initiating critical SOS for ${sosForm.units} unit(s) of ${sosForm.group} blood at ${sosForm.location}...` }]);
+
+        setTimeout(() => {
+          setSosLogs(p => [...p, { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: "📡 Alert sent. Waiting for response..." }]);
+        }, 1500);
+
+        setTimeout(() => {
+          setSosStage(2);
+          setSosDonors(prev => prev.map(d => d.id === "D-415" ? { ...d, status: "Declined" } : d));
+          setSosLogs(p => [...p, { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: "❌ Donor Priya M. declined (unavailable)." }]);
+        }, 4000);
+
+        setTimeout(() => {
+          setSosStage(3);
+          setSosDonors(prev => prev.map(d => ["D-892", "D-733", "D-210"].includes(d.id) ? { ...d, status: "No response" } : d));
+          setSosLogs(p => [...p, { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: "⏳ Waiting for response... No active donors accepting." }]);
+        }, 7500);
+
+        setTimeout(() => {
+          setSosStage(4);
+          setSosLogs(p => [...p, { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: "⚠️ Expanding search area to 15km..." }]);
+          setSosLogs(p => [...p, { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: "📍 Found new potential donors. Dispatching alerts..." }]);
+          setSosDonors(p => [...p, { id: "D-921", name: "Vikram K.", type: sosForm.group, dist: "12.4 km", status: "Alerted" }]);
+        }, 11000);
+
+        setTimeout(() => {
+          setSosStage(5);
+          setSosDonors(prev => prev.map(d => d.id === "D-921" ? { ...d, status: "Confirmed Donor" } : d));
+          setSosLogs(p => [...p, { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), msg: "✅ MATCH FOUND! 1 donor accepted. Highlighting Confirmed Donor." }]);
+        }, 15000);
+      };
+
+      const handleRegSubmit = () => {
+        const modalEl = document.getElementById("reg-modal-content");
+        if (modalEl) {
+          const inputs = modalEl.querySelectorAll("input, textarea, select");
+          let valid = true;
+          inputs.forEach(input => {
+            if (input.type === "file") {
+              if (input.files.length === 0) valid = false;
+            } else {
+              if (input.value.trim() === "") valid = false;
+            }
+          });
+          if (!valid) {
+            setFormError(true);
+            setTimeout(() => setFormError(false), 4000);
+            return;
+          }
+        }
+
+        if (modal?.sub === "join") {
+          setCamps(prev => {
+            const next = [...prev];
+            next[modal.campIndex].left += 1;
+            return next;
+          });
+          setModal({ type: "thank_you", sub: "camp_join" });
+          return;
+        }
+
+        const sub = modal?.sub;
+        if (modal?.type === "reg") {
+          setIsRegistered(true);
+
+          // --- FIREBASE INTEGRATION: SAVE REGISTRATION ---
+          if (window.db) {
+            const formData = {};
+            const inputs = modalEl.querySelectorAll("input, textarea, select");
+            inputs.forEach(input => { formData[input.name || input.placeholder] = input.value; });
+
+            db.collection(sub === "donor" ? "donors" : "blood_banks").add({
+              ...formData,
+              timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => console.log("✅ Registered with Firebase"))
+              .catch(err => console.error("❌ Registration failed:", err));
+          }
+          // ----------------------------------------------
+
+          if (sub === "bank") {
+            setBloodStock(prev => prev.map(item => ({
+              ...item,
+              units: item.units + Math.floor(Math.random() * 40) + 10
+            })));
+          }
+        }
+        setOtpSent(false);
+        setOtpVerified(false);
+        setOtpVal("");
+        setModal({ type: "thank_you", sub });
+      };
+
+      // SOS Countdown Timer
+      useEffect(() => {
+        let iv;
+        if (sos && sosStage > 0 && sosStage < 5) {
+          iv = setInterval(() => setSosTimer(prev => Math.max(0, prev - 1)), 1000);
+        }
+        return () => clearInterval(iv);
+      }, [sos, sosStage]);
+
+      // AI Real-Time Sync Loop
+      useEffect(() => {
+        if (modal?.type === "availability") {
+          const iv = setInterval(() => {
+            setBloodStock(prev => prev.map(item => ({
+              ...item,
+              units: Math.max(0, item.units + (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 5))
+            })));
+          }, 2500);
+          return () => clearInterval(iv);
+        }
+      }, [modal?.type]);
+
+      // State AI Recalculator
+      useEffect(() => {
+        if (state) {
+          let multiplier = 1.0;
+          if (state === "Delhi") multiplier = 2.8;
+          else if (state === "Maharashtra") multiplier = 3.6;
+          else if (state === "Tamil Nadu") multiplier = 2.2;
+          else if (state === "Karnataka") multiplier = 2.9;
+          else if (state === "Kerala") multiplier = 1.4;
+
+          setBloodStock([
+            { type: "A+", units: Math.floor(142 * multiplier), color: "#22c55e" }, { type: "A-", units: Math.floor(38 * multiplier), color: "#f59e0b" },
+            { type: "B+", units: Math.floor(97 * multiplier), color: "#22c55e" }, { type: "B-", units: Math.floor(21 * multiplier), color: "#ef4444" },
+            { type: "AB+", units: Math.floor(64 * multiplier), color: "#22c55e" }, { type: "AB-", units: Math.floor(14 * multiplier), color: "#ef4444" },
+            { type: "O+", units: Math.floor(189 * multiplier), color: "#22c55e" }, { type: "O-", units: Math.floor(43 * multiplier), color: "#f59e0b" }
+          ]);
+        }
+      }, [state]);
+
+      // Rotating quotes
+      useEffect(() => {
+        const iv = setInterval(() => {
+          setQuoteIdx(i => (i + 1) % quotes.length);
+          setQuoteKey(k => k + 1);
+        }, 4000);
+        return () => clearInterval(iv);
+      }, []);
+
+      const currentQuote = lang === "en" ? quotes[quoteIdx] : quoteTa[quoteIdx];
+
+      const doSearch = () => {
+        setLoading(true);
+        const loc = state && district ? district : (state ? state : "Central");
+        const st = state ? state : "National";
+
+        // --- FIREBASE INTEGRATION: FETCH FROM FIRESTORE ---
+        if (window.db) {
+          let query = db.collection("blood_centers");
+          if (state) query = query.where("state", "==", state);
+          if (district) query = query.where("district", "==", district);
+
+          query.get().then(snapshot => {
+            const firestoreResults = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            if (firestoreResults.length > 0) {
+              setResults(firestoreResults);
+              setSearched(true);
+              setLoading(false);
+            } else {
+              // Fallback to mock data if no results in Firestore
+              useMockSearch(loc, st);
+            }
+          }).catch(err => {
+            console.error("❌ Firestore fetch failed:", err);
+            useMockSearch(loc, st);
+          });
+        } else {
+          useMockSearch(loc, st);
+        }
+      };
+
+      const useMockSearch = (loc, st) => {
+        setTimeout(() => {
+          const dynamicResults = [
+            { id: 1, name: `${loc} Government Blood Bank`, cat: "govt", dist: "1.2 km", match: 98, phone: "044-28193000", email: `gh@${st.toLowerCase().replace(/\s+/g, '')}.gov.in` },
+            { id: 2, name: `Apollo Hospitals - ${loc}`, cat: "private", dist: "2.7 km", match: 95, phone: "044-28296000", email: "blood@apollo.com" },
+            { id: 3, name: `${st} Red Cross Centre`, cat: "govt", dist: "3.1 km", match: 91, phone: "044-25361101", email: `redcross@${st.toLowerCase().replace(/\s+/g, '')}.in` },
+            { id: 4, name: `LifeCare Center ${loc}`, cat: "private", dist: "4.4 km", match: 87, phone: "044-45928500", email: "lifecare@blood.in" },
+            { id: 5, name: `${loc} District Hospital`, cat: "govt", dist: "5.8 km", match: 82, phone: "044-24521200", email: `hospital@${st.toLowerCase().replace(/\s+/g, '')}.gov.in` },
+          ];
+          setResults(dynamicResults);
+          setSearched(true);
+          setLoading(false);
+        }, 1200);
+      };
+
+      const doReset = () => { setService(""); setState(""); setDistrict(""); setResults([]); setSearched(false); };
+
+      const aboutItems = [
+        { label: t.aboutMission, key: "mission" },
+        { label: t.aboutHow, key: "how" },
+        { label: t.aboutTeam, key: "team" },
+      ];
+      const regItems = [
+        { label: t.donorReg, key: "donor" },
+        { label: t.bankReg, key: "bank" },
+      ];
+      const campItems = [
+        { label: t.viewCamps, key: "view" },
+        { label: t.registerCamp, key: "register" },
+      ];
+
+      return (
+        <div className="min-h-screen bg-soft">
+          {/* ─── HEADER ─── */}
+          <header className="hero-gradient shadow-2xl">
+            <div className="max-w-7xl mx-auto px-4">
+              {/* Top bar */}
+              <div className="flex items-center justify-between py-4 border-b border-white border-opacity-10">
+                {/* Logo */}
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center shadow-lg blood-cell border-2 border-white/10">
+                    <i className="fa fa-heart-pulse text-white text-3xl"></i>
+                  </div>
+                  <div>
+                    <h1 className="text-3xl font-extrabold text-white tracking-tight drop-shadow-sm">{t.brand}</h1>
+                    <p className="text-sm text-red-300 font-medium mt-0.5 tracking-wide">{t.tagline}</p>
+                  </div>
+                </div>
+
+                {/* Rotating Quote */}
+                <div className="hidden md:flex flex-1 mx-8 justify-center">
+                  <div key={quoteKey} className="quote-fade flex items-center gap-3 bg-white bg-opacity-10 px-6 py-3 rounded-full border border-white border-opacity-20 shadow-md">
+                    <i className="fa fa-quote-left text-red-300 text-sm"></i>
+                    <p className="text-lg font-serif italic text-white font-semibold text-center tracking-wide">{currentQuote}</p>
+                    <i className="fa fa-quote-right text-red-300 text-sm"></i>
+                  </div>
+                </div>
+
+                {/* Auth + Lang + SOS */}
+                <div className="flex items-center gap-3">
+                  {user ? (
+                    <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
+                      <div className="w-7 h-7 bg-primary rounded-full flex items-center justify-center text-[10px] font-bold">
+                        {user.email[0].toUpperCase()}
+                      </div>
+                      <div className="hidden lg:block text-left">
+                        <p className="text-[10px] text-gray-400 font-bold uppercase leading-none">Logged In</p>
+                        <p className="text-xs text-white font-bold leading-tight truncate max-w-[100px]">{user.email.split('@')[0]}</p>
+                      </div>
+                      <button onClick={handleLogout} className="text-white hover:text-red-400 p-1">
+                        <i className="fa fa-right-from-bracket text-xs"></i>
+                      </button>
+                    </div>
+                  ) : (
+                    <button onClick={() => setModal({ type: 'login' })}
+                      className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all border border-white/20">
+                      <i className="fa fa-user mr-2"></i>Login
+                    </button>
+                  )}
+
+                  <button onClick={() => setSos(true)}
+                    className="flex items-center gap-2 bg-primary hover:bg-primaryD text-white text-xs font-bold px-3 py-2 rounded-lg transition-all shadow-lg pulse-dot">
+                    <i className="fa fa-circle-exclamation"></i>
+                    <span>{t.emergency}</span>
+                  </button>
+                  <div className="flex items-center bg-white bg-opacity-10 rounded-lg overflow-hidden border border-white border-opacity-20">
+                    <button onClick={() => setLang("en")}
+                      className={`lang-btn px-3 py-2 text-xs font-semibold transition-all ${lang === "en" ? "bg-primary text-white" : "text-white hover:bg-white hover:bg-opacity-10"}`}>
+                      EN
+                    </button>
+                    <button onClick={() => setLang("ta")}
+                      className={`lang-btn px-3 py-2 text-xs font-semibold transition-all ${lang === "ta" ? "bg-primary text-white" : "text-white hover:bg-white hover:bg-opacity-10"}`}>
+                      தமிழ்
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Nav bar */}
+              <nav className="flex items-center w-full py-2 px-6 mt-3 mb-2 bg-primary rounded-2xl shadow-lg border border-primaryD">
+                <div className="flex-1 flex justify-between items-center pr-10">
+                  <button onClick={doReset} className="px-5 py-2.5 text-sm font-bold text-white hover:bg-primaryD hover:shadow-inner hover:scale-105 rounded-xl transition-all flex items-center gap-2">
+                    <i className="fa fa-house"></i> Home
+                  </button>
+                  <Dropdown label={t.about} lang={lang} items={aboutItems} onSelect={item => setAboutModal(item.key)} />
+                  <Dropdown label={t.registration} lang={lang} items={regItems} onSelect={item => setModal({ type: "reg", sub: item.key })} />
+                  <Dropdown label={t.camps} lang={lang} items={campItems} onSelect={item => setModal({ type: "camp", sub: item.key })} />
+                  <button onClick={() => setModal({ type: "availability" })} className="px-5 py-2.5 text-sm font-bold text-white hover:bg-primaryD hover:shadow-inner hover:scale-105 rounded-xl transition-all flex items-center gap-2">
+                    <i className="fa fa-droplet text-white"></i> {t.availability}
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 ml-4 pl-6 border-l border-primaryD">
+                  <div className="flex items-center gap-2 bg-white bg-opacity-10 border border-white border-opacity-30 px-4 py-2 rounded-full shadow-inner">
+                    <span className="w-2.5 h-2.5 bg-green-400 rounded-full pulse-dot shadow-[0_0_8px_#4ade80]"></span>
+                    <span className="text-white text-xs font-extrabold tracking-widest drop-shadow-sm">AI LIVE</span>
+                  </div>
+                </div>
+              </nav>
+            </div>
+          </header>
+
+          <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+            {/* ─── STATS ROW ─── */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatCard icon="fa fa-vial" value="12,847" label={t.statsUnits} color="#D32F2F" />
+              <StatCard icon="fa fa-users" value="3,241" label={t.statsDonors} color="#1E40AF" />
+              <StatCard icon="fa fa-tent" value="24" label={t.statsCamps} color="#16A34A" />
+              <StatCard icon="fa fa-heart" value="98,560" label={t.statsSaved} color="#D97706" />
+            </div>
+
+            <div className="grid lg:grid-cols-3 gap-6">
+              {/* ─── SEARCH CARD ─── */}
+              <div className="lg:col-span-2 space-y-5">
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-primary to-accent px-6 py-4 flex items-center gap-3">
+                    <i className="fa fa-location-dot text-white text-lg"></i>
+                    <div>
+                      <h2 className="text-white font-bold text-base">{t.searchTitle}</h2>
+                      <p className="text-red-100 text-xs">AI-powered proximity matching</p>
+                    </div>
+                  </div>
+
+                  <div className="p-6">
+                    <div className="grid md:grid-cols-3 gap-4 mb-5">
+                      {/* Service Type */}
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">{t.serviceType}</label>
+                        <select value={service} onChange={e => setService(e.target.value)}
+                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:border-primary focus:ring-2 focus:ring-red-100 transition-all bg-gray-50">
+                          <option value="">{t.serviceType}</option>
+                          {SERVICES.map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </div>
+                      {/* State */}
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">{t.selectState}</label>
+                        <select value={state} onChange={e => { setState(e.target.value); setDistrict(""); }}
+                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:border-primary focus:ring-2 focus:ring-red-100 transition-all bg-gray-50">
+                          <option value="">{t.selectState}</option>
+                          {STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </div>
+                      {/* District */}
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">{t.selectDistrict}</label>
+                        <select value={district} onChange={e => setDistrict(e.target.value)}
+                          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:border-primary focus:ring-2 focus:ring-red-100 transition-all bg-gray-50">
+                          <option value="">{t.selectDistrict}</option>
+                          {(DISTRICTS[state] || []).map(d => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-3">
+                      <button onClick={doSearch}
+                        className="search-btn flex items-center gap-2 text-white font-semibold px-6 py-2.5 rounded-xl transition-all duration-200 shadow-md text-sm">
+                        {loading ? <i className="fa fa-spinner fa-spin"></i> : <i className="fa fa-magnifying-glass"></i>}
+                        {t.search}
+                      </button>
+                      <button onClick={doReset}
+                        className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-5 py-2.5 rounded-xl transition-all text-sm">
+                        <i className="fa fa-rotate-left"></i> {t.reset}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ─── RESULTS TABLE ─── */}
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h3 className="font-bold text-trust text-sm flex items-center gap-2">
+                      <i className="fa fa-table-list text-primary"></i>
+                      {t.searchResult}
+                      {results.length > 0 && <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full">{results.length}</span>}
+                    </h3>
+                    {results.length > 0 && <span className="text-xs text-gray-400 flex items-center gap-1"><span className="w-2 h-2 bg-green-400 rounded-full"></span>AI ranked by proximity & match</span>}
+                  </div>
+
+                  {loading ? (
+                    <div className="flex flex-col items-center py-16 text-gray-400">
+                      <i className="fa fa-spinner fa-spin text-4xl text-primary mb-3"></i>
+                      <p className="text-sm text-gray-500">AI is finding nearest centers...</p>
+                    </div>
+                  ) : results.length === 0 ? (
+                    <div className="flex flex-col items-center py-16 text-gray-400">
+                      <i className="fa fa-droplet text-5xl text-gray-200 mb-3"></i>
+                      <p className="text-sm">{t.noData}</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+                            <th className="px-4 py-3 text-left font-semibold">{t.sno}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.bloodCenter}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.category}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.distance}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.aiMatch}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.phone}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.email}</th>
+                            <th className="px-4 py-3 text-left font-semibold">{t.action}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-50">
+                          {results.map((r, i) => (
+                            <tr key={r.id} className="table-row transition-colors duration-150">
+                              <td className="px-4 py-3.5 text-gray-500 font-medium">{i + 1}</td>
+                              <td className="px-4 py-3.5">
+                                <div className="font-semibold text-trust">{r.name}</div>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${r.cat === "govt" ? "bg-blue-50 text-blue-700" : "bg-purple-50 text-purple-700"}`}>
+                                  {r.cat === "govt" ? t.govt : t.private}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-1.5 text-gray-600">
+                                  <i className="fa fa-location-dot text-primary text-xs"></i>
+                                  {r.dist}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-2">
+                                  <div className="flex-1 bg-gray-100 rounded-full h-1.5 w-16">
+                                    <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent" style={{ width: `${r.match}%` }}></div>
+                                  </div>
+                                  <span className="text-xs font-bold text-primary">{r.match}%</span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <a href={`tel:${r.phone}`} className="flex items-center gap-1.5 text-trust hover:text-primary transition-colors font-medium">
+                                  <i className="fa fa-phone text-primary text-xs"></i>
+                                  {r.phone}
+                                </a>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <a href={`mailto:${r.email}`} className="flex items-center gap-1.5 text-gray-500 hover:text-primary transition-colors text-xs">
+                                  <i className="fa fa-envelope text-primary text-xs"></i>
+                                  {r.email}
+                                </a>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <button onClick={() => setModal({ type: "request", center: r })}
+                                  className="action-btn text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-200 shadow-sm flex items-center gap-1.5">
+                                  <i className="fa fa-droplet text-xs"></i>
+                                  {t.request}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ─── SIDEBAR ─── */}
+              <div className="space-y-5">
+                {/* Live Blood Stock */}
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-trust to-slate-700 px-5 py-4 flex items-center gap-2">
+                    <span className="w-2 h-2 bg-green-400 rounded-full pulse-dot"></span>
+                    <h3 className="text-white font-bold text-sm">{t.liveStock}</h3>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    {bloodStock.map(b => <BloodStockBar key={b.type} {...b} />)}
+                  </div>
+                </div>
+
+                {/* Quick Register */}
+                <div className="bg-gradient-to-br from-primary to-primaryD rounded-2xl p-5 text-white shadow-lg">
+                  <i className="fa fa-hand-holding-heart text-3xl mb-3 opacity-80"></i>
+                  <h3 className="font-bold text-lg mb-1">{t.donorReg}</h3>
+                  <p className="text-red-100 text-xs mb-4 leading-relaxed">Join thousands of heroes who save lives every day.</p>
+                  <button onClick={() => setModal({ type: "reg", sub: "donor" })}
+                    className="w-full bg-white text-primary font-bold py-2.5 rounded-xl hover:bg-red-50 transition-all text-sm shadow-md">
+                    <i className="fa fa-user-plus mr-2"></i>Register Now
+                  </button>
+                </div>
+
+                {/* Matching Badge */}
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
+                      <i className="fa fa-server text-blue-600 text-lg"></i>
+                    </div>
+                    <div>
+                      <p className="font-bold text-trust text-sm">Matching Engine</p>
+                      <p className="text-xs text-gray-400">v2.4 — Active</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2 text-xs text-gray-500">
+                    <div className="flex justify-between"><span>Avg. Match Time</span><span className="font-bold text-green-600">0.8s</span></div>
+                    <div className="flex justify-between"><span>Accuracy Rate</span><span className="font-bold text-green-600">97.3%</span></div>
+                    <div className="flex justify-between"><span>Requests Today</span><span className="font-bold text-trust">1,247</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          {/* ─── FOOTER ─── */}
+          <footer className="hero-gradient mt-8 py-8">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-sm">
+                  <i className="fa fa-heart-pulse text-white text-lg"></i>
+                </div>
+                <span className="text-white font-bold text-xl tracking-tight">{t.brand}</span>
+              </div>
+              <p className="text-gray-400 text-xs text-center">{t.footer}</p>
+              <div className="flex gap-4">
+                <a href="#" className="text-gray-400 hover:text-red-400 transition-colors text-sm"><i className="fab fa-twitter"></i></a>
+                <a href="#" className="text-gray-400 hover:text-red-400 transition-colors text-sm"><i className="fab fa-facebook"></i></a>
+                <a href="#" className="text-gray-400 hover:text-red-400 transition-colors text-sm"><i className="fab fa-instagram"></i></a>
+              </div>
+            </div>
+          </footer>
+
+          {/* ─── SOS MODAL ─── */}
+          <Modal show={sos} onClose={handleCloseSos} title="🚑 Blood Bank Emergency Dashboard" wide={sosStage > 0}>
+            <div className={sosStage > 0 ? "grid md:grid-cols-2 gap-6" : "space-y-4"}>
+              {sosStage === 0 ? (
+                <>
+                  <p className="text-sm text-gray-500 font-semibold mb-4 text-center">Trigger a high-priority AI-driven Emergency Request to verified donors instantly.</p>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-600 mb-1 tracking-wide">Blood Group Required</label>
+                      <select value={sosForm.group} onChange={e => setSosForm({ ...sosForm, group: e.target.value })} className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500 bg-white">
+                        {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(bt => <option key={bt} value={bt}>{bt}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-600 mb-1 tracking-wide">Units Required</label>
+                      <input type="number" min="1" value={sosForm.units} onChange={e => setSosForm({ ...sosForm, units: e.target.value })} className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-600 mb-1 tracking-wide">Emergency Location</label>
+                      <input type="text" placeholder="Hospital or Address" value={sosForm.location} onChange={e => setSosForm({ ...sosForm, location: e.target.value })} className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+                    </div>
+                  </div>
+                  <button onClick={triggerSos} className="w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-black uppercase tracking-widest py-3 rounded-xl shadow-lg transition-all animate-pulse">Send Emergency Alert</button>
+                  <p className="text-xs text-gray-400 text-center mt-3">Emergency Line: <a href="tel:1800-XXX-XXXX" className="text-red-500 font-bold">1800-XXX-XXXX</a></p>
+                </>
+              ) : (
+                <>
+                  {/* LEFT: Live Donor List */}
+                  <div className="flex flex-col h-full space-y-3">
+                    <h4 className="text-sm font-bold text-gray-700 border-b pb-2 flex items-center gap-2"><i className="fa fa-users text-primary"></i>Live Donor List</h4>
+                    <div className="overflow-y-auto pr-2 space-y-3 flex-1 max-h-[350px] custom-scrollbar">
+                      {sosDonors.map((d, i) => (
+                        <div key={i} className={`p-3 rounded-xl border-l-4 transition-all duration-500 shadow-sm ${d.status === 'Confirmed Donor' ? 'bg-green-50 border-green-500' : d.status === 'Declined' || d.status === 'No response' ? 'bg-gray-50 border-gray-300 opacity-60' : 'bg-white border-blue-500'}`}>
+                          <div className="flex justify-between items-center mb-1">
+                            <h5 className="font-bold text-sm text-gray-800">{d.name} <span className="text-xs text-gray-400 font-normal ml-1">({d.id})</span></h5>
+                            <span className="text-xs font-bold px-2 py-0.5 bg-red-100 text-red-700 rounded-lg">{d.type}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500"><i className="fa fa-location-dot text-red-400 mr-1"></i>{d.dist}</span>
+                            <span className={`font-semibold ${d.status === 'Confirmed Donor' ? 'text-green-600' : d.status === 'Declined' ? 'text-red-500' : d.status === 'No response' ? 'text-gray-500' : 'text-blue-500'}`}>
+                              {d.status === 'Waiting for response...' && <i className="fa fa-spinner fa-spin mr-1"></i>}
+                              {d.status === 'Confirmed Donor' && <i className="fa fa-check-circle mr-1"></i>}
+                              {d.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* RIGHT: Real-Time Matching System Panel */}
+                  <div className="flex flex-col space-y-4">
+                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-center shadow-sm">
+                      <p className="text-xs font-bold text-red-800 uppercase tracking-wider mb-2">Countdown Timer</p>
+                      <p className="text-4xl font-black text-red-600 font-mono tracking-widest">{Math.floor(sosTimer / 60)}:{(sosTimer % 60).toString().padStart(2, "0")}</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-100 rounded-xl p-5 text-center shadow-sm flex flex-col items-center justify-center flex-1">
+                      {sosStage < 5 ? (
+                        <>
+                          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4 relative">
+                            <i className="fa fa-satellite-dish text-red-500 text-2xl animate-pulse"></i>
+                            <span className="absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full animate-ping"></span>
+                          </div>
+                          <p className="font-bold text-gray-800 text-sm mb-1">
+                            {sosStage < 4 ? "Searching for nearby donors..." : "Expanding search area..."}
+                          </p>
+                          <p className="text-xs text-gray-400">Matching Engine is scanning the region</p>
+                        </>
+                      ) : (
+                        <div className="animate-[fadeIn_0.5s_ease]">
+                          <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mb-4 mx-auto">
+                            <i className="fa fa-handshake text-green-500 text-2xl"></i>
+                          </div>
+                          <p className="font-bold text-gray-800 text-sm mb-4">Match Confirmed!</p>
+                          <button onClick={() => {
+                            const found = sosDonors.find(d => d.status === "Confirmed Donor");
+                            if (found) setSelectedDonor({
+                              ...found,
+                              phone: "91-98XXX XXX55",
+                              age: 28,
+                              donations: 12,
+                              rating: 4.9,
+                              address: "12, S.K. Colony, Near Central Bank, TN",
+                              lastDonation: "3 months ago",
+                              urgency: "High"
+                            });
+                          }} className="bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md w-full uppercase tracking-wider text-xs transition-colors">View Donor Profile</button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </Modal>
+
+          <Modal show={!!selectedDonor} onClose={() => setSelectedDonor(null)} title="Donor Profile Details">
+            {selectedDonor && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-4 border-b pb-6">
+                  <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-lg">
+                    {selectedDonor.name[0]}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-xl font-bold text-trust">{selectedDonor.name}</h3>
+                    <p className="text-sm text-gray-400 font-medium">Donor ID: <span className="text-trust font-bold">{selectedDonor.id}</span></p>
+                    <div className="flex gap-2 mt-2">
+                      <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-md border border-red-200 uppercase">{selectedDonor.type}</span>
+                      <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-bold rounded-md border border-green-200">VERIFIED</span>
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs font-bold text-gray-400 mb-1 flex items-center gap-1 justify-center"><i className="fa fa-star text-yellow-400"></i>Rating</p>
+                    <p className="text-lg font-black text-trust">{selectedDonor.rating}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 shadow-inner">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Total Donations</p>
+                    <p className="text-xl font-black text-trust">{selectedDonor.donations} Times</p>
+                  </div>
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 shadow-inner">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase mb-1 flex items-center gap-1"><i className="fa fa-phone text-blue-500"></i> Contact</p>
+                    <p className="text-sm font-bold text-trust">+{selectedDonor.phone}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4 px-1">
+                  <div className="flex items-start gap-4">
+                    <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center text-red-500 shrink-0">
+                      <i className="fa fa-location-dot"></i>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Residential Address</p>
+                      <p className="text-sm font-bold text-trust leading-relaxed">{selectedDonor.address}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-4">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+                      <i className="fa fa-history"></i>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Last Donation Date</p>
+                      <p className="text-sm font-bold text-trust">{selectedDonor.lastDonation}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gradient-to-r from-red-50 to-white border border-red-100 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
+                    <p className="text-xs text-red-900 font-bold">Donor is currently Active and responding to SOS.</p>
+                  </div>
+                  <button onClick={() => window.open(`tel:${selectedDonor.phone}`)} className="bg-primary text-white w-10 h-10 rounded-full flex items-center justify-center hover:scale-110 active:scale-95 transition-all shadow-md">
+                    <i className="fa fa-phone"></i>
+                  </button>
+                </div>
+
+                <button onClick={() => { setSelectedDonor(null); handleCloseSos(); }} className="w-full py-4 bg-trust hover:bg-black text-white rounded-xl font-black uppercase tracking-widest shadow-xl transition-all hover:-translate-y-0.5">
+                  Confirm Donor Contact
+                </button>
+              </div>
+            )}
+          </Modal>
+
+
+          {/* ─── AUTH MODAL ─── */}
+          {modal?.type === "login" && (
+            <Modal show={true} onClose={handleCloseModal} title={modal.sub === 'signup' ? 'Create Account' : 'Welcome Back'}>
+              <form className="space-y-4" onSubmit={(e) => {
+                e.preventDefault();
+                const email = e.target.email.value;
+                const pass = e.target.password.value;
+                handleAuth(modal.sub === 'signup' ? 'signup' : 'login', email, pass);
+              }}>
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Email Address</label>
+                  <div className="relative">
+                    <i className="fa fa-envelope absolute left-4 top-3.5 text-gray-400"></i>
+                    <input name="email" type="email" required className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-11 pr-4 py-3 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-red-50 transition-all outline-none" placeholder="name@example.com" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Password</label>
+                  <div className="relative">
+                    <i className="fa fa-lock absolute left-4 top-3.5 text-gray-400"></i>
+                    <input name="password" type="password" required minLength="6" className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-11 pr-4 py-3 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-red-50 transition-all outline-none" placeholder="••••••••" />
+                  </div>
+                </div>
+
+                <button type="submit" disabled={loading}
+                  className="w-full action-btn text-white font-bold py-3.5 rounded-xl shadow-lg shadow-red-200 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2">
+                  {loading ? <i className="fa fa-spinner fa-spin"></i> : <i className={`fa fa-user-${modal.sub === 'signup' ? 'plus' : 'check'}`}></i>}
+                  {modal.sub === 'signup' ? 'Sign Up' : 'Login to RedKnot'}
+                </button>
+
+                <div className="text-center pt-2">
+                  <p className="text-xs text-gray-500">
+                    {modal.sub === 'signup' ? 'Already have an account?' : "Don't have an account?"}
+                    <button type="button" onClick={() => setModal({ type: 'login', sub: modal.sub === 'signup' ? 'login' : 'signup' })}
+                      className="ml-1.5 text-primary font-bold hover:underline">
+                      {modal.sub === 'signup' ? 'Login' : 'Create one'}
+                    </button>
+                  </p>
+                </div>
+              </form>
+            </Modal>
+          )}
+
+          {/* ─── ABOUT MODAL ─── */}
+          <Modal show={!!aboutModal} onClose={() => setAboutModal(null)}
+            title={aboutModal === "mission" ? t.aboutMission : aboutModal === "how" ? t.aboutHow : t.aboutTeam}>
+            <div className="space-y-4">
+              {aboutModal === "mission" && (
+                <div className="space-y-3">
+                  <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto">
+                    <i className="fa fa-bullseye text-primary text-3xl"></i>
+                  </div>
+                  <p className="text-sm text-gray-600 leading-relaxed text-center">{t.missionText}</p>
+                </div>
+              )}
+              {aboutModal === "how" && (
+                <div className="space-y-3">
+                  <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto">
+                    <i className="fa fa-brain text-blue-600 text-3xl"></i>
+                  </div>
+                  <p className="text-sm text-gray-600 leading-relaxed text-center">{t.howText}</p>
+                  <div className="grid grid-cols-2 gap-3 mt-2">
+                    {["Blood Typing", "Proximity", "Urgency Score", "Donor History"].map(f => (
+                      <div key={f} className="bg-gray-50 rounded-xl p-3 text-center">
+                        <i className="fa fa-check-circle text-green-500 mb-1"></i>
+                        <p className="text-xs text-gray-600 font-medium">{f}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {aboutModal === "team" && (
+                <div className="grid grid-cols-3 gap-3">
+                  {["Dr. Priya R.", "Arun K.", "Fatima S."].map((name, i) => (
+                    <div key={i} className="text-center">
+                      <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-2">
+                        <i className="fa fa-user text-white text-xl"></i>
+                      </div>
+                      <p className="text-xs font-semibold text-trust">{name}</p>
+                      <p className="text-xs text-gray-400">{["Chief Medical AI", "Lead Engineer", "Data Scientist"][i]}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Modal>
+
+          {/* ─── REQUEST MODAL ─── */}
+          <Modal show={modal?.type === "request"} onClose={handleCloseModal} title={`${t.request} — ${modal?.center?.name || ""}`}>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Patient Name</label>
+                  <input className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" placeholder="Full name" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Blood Type Needed</label>
+                  <select className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary bg-white">
+                    {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(b => <option key={b}>{b}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Units Required</label>
+                  <input type="number" min="1" max="10" defaultValue="1" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">Urgency</label>
+                  <select className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary bg-white">
+                    <option>Critical (Within 1hr)</option>
+                    <option>Urgent (Within 4hr)</option>
+                    <option>Normal (Within 24hr)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">Hospital / Address</label>
+                <input className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" placeholder="Hospital name and address" />
+              </div>
+              <button onClick={handleCloseModal}
+                className="w-full action-btn text-white font-bold py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
+                <i className="fa fa-paper-plane"></i>
+                Submit Blood Request
+              </button>
+            </div>
+          </Modal>
+
+          {/* ─── REG/CAMP MODAL ─── */}
+          {(modal?.type === "reg" || modal?.type === "camp") && (
+            <Modal show={true} onClose={handleCloseModal}
+              title={modal.type === "reg" ? (modal.sub === "donor" ? t.donorReg : t.bankReg) : (modal.sub === "join" ? "Join Blood Camp" : (modal.sub === "view" ? t.viewCamps : t.registerCamp))}>
+              <div className="space-y-3">
+                {(modal.type === "camp" && modal.sub === "view") ? (
+                  <div className="space-y-3">
+                    {camps.map((c, i) => (
+                      <div key={i} className="flex items-start justify-between bg-gray-50 rounded-xl p-3 border border-gray-100">
+                        <div>
+                          <p className="font-semibold text-trust text-sm">{c.name}</p>
+                          <p className="text-xs text-gray-500 mt-1"><i className="fa fa-calendar mr-1 text-primary"></i>{c.date} &nbsp;&nbsp; <i className="fa fa-clock mr-1 text-primary"></i>{c.time} &nbsp;&nbsp; <i className="fa fa-users mr-1 text-primary"></i>{c.left}/{c.slots} slots</p>
+                          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.location)}`} target="_blank" rel="noreferrer" className="inline-block mt-1.5 text-xs text-blue-600 hover:text-blue-800 hover:underline font-medium">
+                            <i className="fa fa-location-dot mr-1 text-red-500"></i>View on Maps: {c.location}
+                          </a>
+                        </div>
+                        <button onClick={() => setModal({ type: "camp", sub: "join", campIndex: i })} className="bg-primary text-white text-xs px-3 py-1.5 rounded-lg hover:bg-primaryD transition-colors mt-1">Join</button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div id="reg-modal-content" className="space-y-3">
+                    {formError && (
+                      <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 animate-[fadeIn_0.3s_ease]">
+                        <span className="text-base">❌</span> Before submitting fill all the details
+                      </div>
+                    )}
+                    {modal.sub === "join" ? (
+                      <>
+                        <div className="bg-red-50 border border-red-200 px-3 py-2 rounded-xl mb-2 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-red-800">Joining Camp:</p>
+                            <p className="text-sm font-extrabold text-primary">{camps[modal.campIndex]?.name}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-red-600 font-bold">Slots Available</p>
+                            <p className="text-sm font-extrabold text-primary">{camps[modal.campIndex]?.left} / {camps[modal.campIndex]?.slots}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-500 mb-1">Full Name</label>
+                          <input className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors" placeholder="Enter your full name" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-500 mb-1">Address</label>
+                          <textarea rows="2" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary resize-none transition-colors" placeholder="Enter complete address"></textarea>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-500 mb-1">Contact Number</label>
+                          <input type="tel" pattern="[0-9]{10}" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors" placeholder="10-digit mobile number" />
+                        </div>
+                      </>
+                    ) : (
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 mb-1">{modal.type === "reg" && modal.sub === "donor" ? "Full Name" : "Organization Name"}</label>
+                        <input className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" placeholder="Enter name" />
+                      </div>
+                    )}
+                    {modal.type === "reg" && modal.sub === "donor" && (
+                      <>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-500 mb-1">Blood Type</label>
+                            <select className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary bg-white">
+                              {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(b => <option key={b}>{b}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-500 mb-1">Age</label>
+                            <input type="number" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" placeholder="Age" />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-500 mb-1">Address</label>
+                          <textarea rows="2" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary resize-none transition-colors" placeholder="Enter your full residential address" />
+                        </div>
+                      </>
+                    )}
+                    {modal.type === "reg" && modal.sub === "bank" && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-500 mb-1">Blood Bank ID</label>
+                          <input type="text" pattern="[a-zA-Z0-9]+" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" placeholder="Enter ID" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-500 mb-1">Upload License</label>
+                          <input type="file" accept=".pdf,.jpeg,.jpg,.png" className="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs text-gray-500 focus:outline-none focus:border-primary file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-red-50 file:text-primary hover:file:bg-red-100 cursor-pointer" />
+                        </div>
+                      </div>
+                    )}
+                    {modal.sub !== "join" && (
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-500 mb-1">Phone</label>
+                        <div className="flex gap-2">
+                          <input className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary" placeholder="+91 XXXX XXXXXX" />
+                          {modal.type === "reg" && modal.sub === "donor" && !otpVerified && (
+                            <button onClick={() => setOtpSent(true)} className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold px-4 rounded-xl transition-colors whitespace-nowrap">
+                              {otpSent ? "Resend OTP" : "Send OTP"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    {modal.type === "reg" && modal.sub === "donor" && otpSent && !otpVerified && (
+                      <div className="animate-[fadeIn_0.3s_ease]">
+                        <label className="block text-xs font-semibold text-gray-500 mb-1">Enter 4-digit OTP</label>
+                        <div className="flex gap-2">
+                          <input type="text" maxLength="4" value={otpVal} onChange={e => setOtpVal(e.target.value)} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary tracking-widest text-center font-bold text-lg" placeholder="• • • •" />
+                          <button onClick={() => { if (otpVal.length === 4) setOtpVerified(true); }} className="bg-green-500 hover:bg-green-600 text-white text-xs font-bold px-4 rounded-xl transition-colors">
+                            Verify
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {otpVerified && <p className="text-xs text-green-600 font-bold flex items-center gap-1.5 mt-1 border border-green-200 bg-green-50 px-3 py-2 rounded-lg animate-[fadeIn_0.3s_ease]"><i className="fa fa-circle-check"></i> Mobile Verified Successfully</p>}
+
+                    <button onClick={modal.type === "reg" || modal.sub === "join" ? handleRegSubmit : handleCloseModal}
+                      disabled={modal.type === "reg" && modal.sub === "donor" && !otpVerified}
+                      className={`w-full text-white font-bold py-2.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 mt-1 ${modal.type === "reg" && modal.sub === "donor" && !otpVerified ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none" : "action-btn"}`}>
+                      <i className="fa fa-check-circle"></i> {modal.sub === "join" ? "Book Slot" : "Submit Registration"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </Modal>
+          )}
+
+          {/* ─── LIVE BLOOD STOCK MODAL ─── */}
+          {modal?.type === "availability" && (
+            <Modal show={true} onClose={handleCloseModal} title="Blood Availability" wide={true}>
+              <div className="flex flex-col animate-[fadeIn_0.3s_ease]">
+                <div className="mb-4">
+                  <p className="text-sm text-gray-500">Find available blood units near you instantly</p>
+                </div>
+
+                {/* Search & Filter Bar */}
+                <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-col md:flex-row gap-3 mb-6 items-end shadow-sm">
+                  <div className="flex-1 w-full">
+                    <label className="block text-xs font-bold text-gray-600 mb-1">Blood Group</label>
+                    <select value={availForm.group} onChange={e => setAvailForm({ ...availForm, group: e.target.value })} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-500 bg-white">
+                      {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(bt => <option key={bt} value={bt}>{bt}</option>)}
+                    </select>
+                  </div>
+                  <div className="flex-[2] w-full">
+                    <label className="block text-xs font-bold text-gray-600 mb-1">Location</label>
+                    <div className="relative">
+                      <i className="fa fa-location-dot absolute left-3 top-3.5 text-red-400"></i>
+                      <input type="text" placeholder="Enter area or city..." value={availForm.location} onChange={e => setAvailForm({ ...availForm, location: e.target.value })} className="w-full border border-gray-200 rounded-xl pl-8 pr-3 py-2.5 text-sm focus:outline-none focus:border-red-500" />
+                    </div>
+                  </div>
+                  <div className="flex-1 w-full">
+                    <label className="block text-xs font-bold text-gray-600 mb-1">Distance Filter</label>
+                    <select value={availForm.distance} onChange={e => setAvailForm({ ...availForm, distance: e.target.value })} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-500 bg-white">
+                      <option>Nearby (5 km)</option>
+                      <option>City-wide</option>
+                      <option>State-wide</option>
+                    </select>
+                  </div>
+                  <div className="flex-1 w-full">
+                    <label className="block text-xs font-bold text-gray-600 mb-1">Sort By</label>
+                    <select value={availForm.sort} onChange={e => setAvailForm({ ...availForm, sort: e.target.value })} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-red-500 bg-white">
+                      <option>Most units available</option>
+                      <option>Nearest first</option>
+                    </select>
+                  </div>
+                  <button onClick={handleAvailSearch} className="w-full md:w-auto bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-6 rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
+                    <i className="fa fa-search"></i> Search
+                  </button>
+                </div>
+
+                {/* Results Display Section */}
+                <div className="flex flex-col space-y-3 min-h-[250px]">
+                  {availLoading ? (
+                    <div className="flex flex-col items-center justify-center py-10 text-gray-400">
+                      <i className="fa fa-circle-notch fa-spin text-4xl text-red-500 mb-3 block"></i>
+                      <p className="text-sm">Fetching real-time inventory...</p>
+                    </div>
+                  ) : !availList ? (
+                    <div className="flex flex-col items-center justify-center py-10 text-gray-400">
+                      <i className="fa fa-tint text-5xl text-gray-200 mb-3"></i>
+                      <p className="text-sm">Enter the details above to search blood banks.</p>
+                      <p className="text-xs text-gray-400 mt-2"><i className="fa fa-bolt text-yellow-500 mr-1"></i> Synced with {state ? state : 'National'} Blood Banks</p>
+                    </div>
+                  ) : availList.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-gray-400 bg-gray-50 rounded-2xl border border-gray-100">
+                      <i className="fa fa-triangle-exclamation text-4xl text-yellow-500 mb-3 block"></i>
+                      <p className="text-sm font-bold text-gray-600">No blood units available nearby</p>
+                      <p className="text-xs text-gray-500 mt-1 mb-4">Try expanding your search area or request an emergency donation.</p>
+                      <button onClick={() => { handleCloseModal(); setSos(true); }} className="px-5 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-bold text-sm transition-colors shadow-sm">
+                        Request Emergency SOS
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {availList.map((b, i) => (
+                        <div key={i} className="bg-white border hover:border-red-300 rounded-xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+                          <div>
+                            <div className="flex justify-between items-start mb-2">
+                              <h4 className="font-bold text-gray-800 group-hover:text-red-600 transition-colors">{b.name}</h4>
+                              <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wide ${b.type === 'Private' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                {b.type}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-500 mb-4 flex items-center gap-1.5"><i className="fa fa-location-dot text-gray-400"></i> {b.loc} <span className="mx-1">•</span> <span className="font-semibold text-gray-600">{b.dist} km</span></p>
+                          </div>
+
+                          <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-1">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-red-50 border border-red-100 rounded-lg flex items-center justify-center flex-col shadow-inner">
+                                <span className="text-red-600 font-extrabold text-sm">{availForm.group}</span>
+                              </div>
+                              <div>
+                                <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Available Units</p>
+                                <p className={`font-black text-xl leading-none ${b.urgency ? 'text-orange-500' : 'text-green-600'}`}>
+                                  {b.units} <span className="text-[10px] font-bold text-gray-400 ml-1">{b.urgency ? '(LOW STOCK)' : ''}</span>
+                                </p>
+                              </div>
+                            </div>
+                            <button className="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-md group-hover:-translate-y-0.5">
+                              View Details
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Modal>
+          )}
+
+
+
+          {/* ─── THANK YOU MODAL ─── */}
+          {modal?.type === "thank_you" && (
+            <Modal show={true} onClose={handleCloseModal} title="Success">
+              <div className="text-center py-6 animate-[fadeIn_0.5s_ease]">
+                <div className="text-7xl mb-4">{modal.sub === "bank" ? "🏥" : (modal.sub === "camp_join" ? "📅" : "🤝")}</div>
+                <h3 className="text-2xl font-bold text-trust mb-2">
+                  {modal.sub === "bank" ? "Registered successfully" : (modal.sub === "camp_join" ? "Your slot is booked" : "Thank you for saving a life")}
+                </h3>
+                <p className="text-sm text-gray-500 mb-6">
+                  {modal.sub === "bank"
+                    ? "Your blood bank registration has been submitted and is pending verification."
+                    : (modal.sub === "camp_join" ? "Thank you for joining. Your slot booking is confirmed!" : "Your registration as a blood donor is confirmed. You are now part of our hero network!")}
+                </p>
+                <button onClick={handleCloseModal} className="bg-primary hover:bg-primaryD text-white font-bold py-2.5 px-8 rounded-xl transition-all shadow-md">
+                  Close
+                </button>
+              </div>
+            </Modal>
+          )}
+          {/* ─── CHATBOT ─── */}
+          <Chatbot t={t} lang={lang} onQuickAction={handleBotAction} />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+
+</html>
